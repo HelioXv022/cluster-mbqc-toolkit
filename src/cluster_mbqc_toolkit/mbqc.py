@@ -11,18 +11,39 @@ from scipy.linalg import sqrtm
 
 class MBQCGadget:
     """One edge of a cluster state (CZ) used as a one-way-computer gate:
+
+    Equatorial-basis MBQC schematic::
+
+                         CZ
+        |psi> --------o---- P(-theta) ---- H ---- [M] ---- m
+                     |                               |
+                     |                               | classical
+                     o                               v
+        |+> ---------o----------------------------- X^m
+                                                       |
+                                                       v
+                                             H P(-theta) |psi>
+
+            Build entanglement       Measure in basis B(theta)
+                                      + conditional correction
+
+    Here P(-theta) is ``qml.PhaseShift(-theta)``, [M] is the
+    equatorial-basis measurement, and m is 0 or 1.  The measured bit
+    conditionally applies X^m to the ancilla wire, leaving the output
+    deterministically in ``H P(-theta) |psi>``.
+
     entangle an input qubit with an ancilla in |+>, measure the input in an
     equatorial basis, and apply a classically-conditioned Pauli-X
     correction -- deterministically leaving H . PhaseShift(-theta) applied
     to the input state on the ancilla wire.
 
-    Encapsulates both the gadget circuit (``apply``) and its own
-    correctness check (``verify``) as methods on the same object, so "does
-    this actually do what it claims" travels with the class instead of
-    living in a separate, easy-to-forget script.
+    This class keeps the gadget circuit and its correctness check together.
+    ``apply`` runs the circuit, while ``fidelity_to_direct_gate`` checks
+    whether it produces the same result as the target gate. This makes the
+    implementation and its verification easy to use without a separate script.
 
-    One instance = one fixed theta (the gate this gadget implements);
-    input states are supplied per call.
+    Each instance represents one fixed theta (the gate it implements).
+    Different input states are supplied when the methods are called.
     """
 
     def __init__(self, theta: float):
